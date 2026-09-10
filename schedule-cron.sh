@@ -22,6 +22,8 @@ PHP_BIN="${PHP_BIN:-}"
 # 2) Иначе — перебираем типовые расположения PHP на shared-хостингах.
 if [ -z "$PHP_BIN" ]; then
     for candidate in \
+        /usr/local/php83/bin/php \
+        /usr/local/php82/bin/php \
         /opt/alt/php83/usr/bin/php \
         /opt/alt/php82/usr/bin/php \
         /opt/alt/php81/usr/bin/php \
