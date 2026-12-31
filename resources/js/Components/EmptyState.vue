@@ -11,5 +11,6 @@ defineProps({
         <div class="mb-3 text-4xl" aria-hidden="true">{{ icon }}</div>
         <p class="text-base font-semibold text-brand-950">{{ title }}</p>
         <p v-if="description" class="mt-1 max-w-sm text-sm text-slate-500">{{ description }}</p>
+        <slot />
     </div>
 </template>

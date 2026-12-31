@@ -35,10 +35,10 @@ class WeekController extends Controller
             ->orderByDesc('week_number')
             ->get();
 
-        $participantCounts = RideResult::whereIn('weekly_period_id', $periods->pluck('id'))
-            ->selectRaw('weekly_period_id, COUNT(DISTINCT participant_id) as participants_count')
+        $stats = RideResult::whereIn('weekly_period_id', $periods->pluck('id'))
+            ->selectRaw('weekly_period_id, COUNT(DISTINCT participant_id) as participants_count, SUM(distance_km) as km')
             ->groupBy('weekly_period_id')
-            ->pluck('participants_count', 'weekly_period_id');
+            ->get()->keyBy('weekly_period_id');
 
         return Inertia::render('Week/Archive', [
             'year' => (int) $year,
@@ -50,8 +50,8 @@ class WeekController extends Controller
                 'status' => $p->status,
                 'start_date' => $p->start_date->toDateString(),
                 'end_date' => $p->end_date->copy()->subDay()->toDateString(),
-                'total_distance' => (float) $p->total_distance,
-                'participants_count' => (int) ($participantCounts[$p->id] ?? 0),
+                'total_distance' => (float) ($stats[$p->id]->km ?? 0),
+                'participants_count' => (int) ($stats[$p->id]->participants_count ?? 0),
             ]),
             'seo' => Seo::make(
                 title: "Архів тижнів {$year}",

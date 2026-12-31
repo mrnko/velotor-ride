@@ -2,18 +2,31 @@
 
 namespace App\Services\Telegram\Commands;
 
-use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 trait FormatsLeaderboard
 {
-    private function formatLeaderboard(Collection $rows, int $limit): string
+    private function formatLeaderboard(iterable $rows, int $limit, bool $medals = false): string
     {
-        if ($rows->isEmpty()) {
-            return 'Поки немає жодного результату.';
+        $lines = [];
+        foreach ($rows as $row) {
+            $rank = $row['rank'];
+            $place = $medals ? ([1 => '🥇', 2 => '🥈', 3 => '🥉'][$rank] ?? "{$rank}.") : "{$rank}.";
+            // Keep participant names on one line and fit 20 places in a single Telegram message.
+            $name = Str::squish($row['participant']->display_name);
+            $name = e(Str::limit($name !== '' ? $name : 'Учасник', 48, '…'));
+            $lines[] = "{$place} {$name} — ".$this->distance($row['distance_km']);
+
+            if (count($lines) >= $limit) {
+                break;
+            }
         }
 
-        return $rows->take($limit)
-            ->map(fn (array $row) => "{$row['rank']}. {$row['participant']->display_name} — ".number_format($row['distance_km'], 0, '.', ' ').' км')
-            ->implode("\n");
+        return $lines ? implode("\n", $lines) : 'Поки немає жодного результату.';
+    }
+
+    private function distance(float $km): string
+    {
+        return rtrim(rtrim(number_format($km, 2, ',', ' '), '0'), ',').' км';
     }
 }

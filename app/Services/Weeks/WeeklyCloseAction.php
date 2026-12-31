@@ -120,7 +120,7 @@ class WeeklyCloseAction
             $lines[] = '🏆 ТОП-5 найактивніших учасників тижня:';
             $lines[] = '';
             foreach ($top5->values() as $index => $row) {
-                $name = $row['participant']?->display_name ?? 'Учасник';
+                $name = e($row['participant']?->display_name ?? 'Учасник');
                 $km = number_format($row['distance'], 0, '.', ' ');
                 $coins = number_format(
                     TorcoinCalculator::fromDistance($row['distance']) + $bonuses->get($row['participant']?->id, 0),

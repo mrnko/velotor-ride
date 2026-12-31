@@ -14,6 +14,14 @@ Schedule::command('week:close')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Midnight first. Later hourly checks on January 1 only recover missed runs
+// or explicit Telegram rejections. The year is claimed durably before sending.
+Schedule::command('year:close')
+    ->cron('0 * 1 1 *')
+    ->timezone(config('velotor.timezone'))
+    ->withoutOverlapping(10)
+    ->onOneServer();
+
 // Reminders before the week closes (Monday 00:00) — mirrors the old site's
 // two nudges at 2h and 1h before the deadline, sent Sunday night.
 Schedule::command('week:remind --hours=2')

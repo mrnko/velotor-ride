@@ -4,7 +4,7 @@ namespace App\Services\Telegram\Commands;
 
 use App\Models\Participant;
 use App\Services\Stats\LeaderboardService;
-use App\Services\Weeks\WeekResolverService;
+use App\Services\Telegram\YearSummaryMessage;
 
 class YearCommand implements TelegramCommand
 {
@@ -12,18 +12,17 @@ class YearCommand implements TelegramCommand
 
     public function __construct(
         private readonly LeaderboardService $leaderboard,
-        private readonly WeekResolverService $resolver,
     ) {}
 
     public function handle(Participant $participant): string
     {
-        $year = $this->resolver->activePeriod()->year;
-        $rows = $this->leaderboard->forYear($year);
+        $year = now(config('velotor.timezone'))->year;
+        $rows = $this->leaderboard->forYear($year, YearSummaryMessage::LIMIT);
 
         return implode("\n", [
             "📆 Рейтинг {$year} року",
             '',
-            $this->formatLeaderboard($rows, 15),
+            $this->formatLeaderboard($rows, YearSummaryMessage::LIMIT),
         ]);
     }
 }

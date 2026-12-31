@@ -7,6 +7,7 @@ import Avatar from './Avatar.vue';
 
 const props = defineProps({
     rows: { type: Array, required: true },
+    distanceDecimals: { type: Number, default: 1 },
     showRides: { type: Boolean, default: true },
     showTorcoins: { type: Boolean, default: false },
     showWeeksActive: { type: Boolean, default: false },
@@ -54,7 +55,14 @@ function rankBadgeClass(rank) {
 }
 
 function formatKm(value) {
-    return new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 }).format(value);
+    return new Intl.NumberFormat('uk-UA', { maximumFractionDigits: props.distanceDecimals }).format(value);
+}
+
+const ridePlurals = new Intl.PluralRules('uk-UA');
+
+function formatRides(count) {
+    const word = { one: 'заїзд', few: 'заїзди' }[ridePlurals.select(count)] ?? 'заїздів';
+    return `${count} ${word}`;
 }
 
 function formatDate(value) {
@@ -137,7 +145,7 @@ function formatDate(value) {
                         <span class="min-w-0 flex-1">
                             <span class="block truncate font-medium text-brand-950">{{ row.name }} <span v-if="row.rank === 1" aria-hidden="true">👑</span></span>
                             <span class="block text-xs text-slate-400">
-                                <template v-if="showRides">{{ row.rides_count }} заїздів</template>
+                                <template v-if="showRides">{{ formatRides(row.rides_count) }}</template>
                                 <template v-if="showWeeksActive"> · {{ row.weeks_active }} тижнів</template>
                             </span>
                         </span>

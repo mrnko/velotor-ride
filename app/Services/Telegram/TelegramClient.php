@@ -2,6 +2,7 @@
 
 namespace App\Services\Telegram;
 
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -18,7 +19,7 @@ class TelegramClient
     }
 
     /**
-     * @return array{ok: bool, message_id: int|null, error: string|null}
+     * @return array{ok: bool, message_id: int|null, error: string|null, uncertain?: bool}
      */
     public function sendMessage(string $chatId, string $text, array $options = []): array
     {
@@ -39,11 +40,26 @@ class TelegramClient
 
             Log::warning('Telegram sendMessage failed', ['response' => $response->json()]);
 
-            return ['ok' => false, 'message_id' => null, 'error' => $response->json('description', 'unknown error')];
+            return [
+                'ok' => false, 'message_id' => null,
+                'error' => $response->json('description', 'unknown error'),
+                'uncertain' => $response->json('ok') !== false,
+            ];
         } catch (\Throwable $e) {
-            Log::error('Telegram sendMessage exception', ['message' => $e->getMessage()]);
+            // Transport errors can include the bot token in the URL. A timeout
+            // also does not tell us whether Telegram accepted the message.
+            Log::error('Telegram sendMessage exception', ['type' => $e::class]);
 
-            return ['ok' => false, 'message_id' => null, 'error' => $e->getMessage()];
+            $cause = $e->getPrevious() ?? $e;
+            $errno = $cause instanceof ConnectException ? ($cause->getHandlerContext()['errno'] ?? null) : null;
+            // cURL could not resolve or connect to the host. No request was sent.
+            $notConnected = in_array($errno, [6, 7], true);
+
+            return [
+                'ok' => false, 'message_id' => null,
+                'error' => $notConnected ? 'Could not connect to Telegram' : 'Telegram delivery unconfirmed',
+                'uncertain' => ! $notConnected,
+            ];
         }
     }
 

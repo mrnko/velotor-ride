@@ -19,10 +19,14 @@ class TorcoinCalculator
         return round(((float) $distanceKm) / $kmPerCoin, 2);
     }
 
-    public static function balanceForParticipant(Participant|int $participant, float|string $distanceKm, ?iterable $periodIds = null): float
+    public static function balanceForParticipant(Participant|int $participant, float|string $distanceKm, ?iterable $periodIds = null, ?int $year = null): float
     {
         $participantId = $participant instanceof Participant ? $participant->id : $participant;
         $query = TorcoinBonus::where('participant_id', $participantId);
+
+        if ($year !== null) {
+            $query->whereYear('created_at', $year);
+        }
 
         if ($periodIds !== null) {
             $query->whereIn('weekly_period_id', $periodIds);
@@ -32,9 +36,13 @@ class TorcoinCalculator
     }
 
     /** @return Collection<int, float> */
-    public static function bonusesByParticipant(?iterable $periodIds = null): Collection
+    public static function bonusesByParticipant(?iterable $periodIds = null, ?int $year = null): Collection
     {
         $query = TorcoinBonus::query();
+
+        if ($year !== null) {
+            $query->whereYear('created_at', $year);
+        }
 
         if ($periodIds !== null) {
             $query->whereIn('weekly_period_id', $periodIds);
